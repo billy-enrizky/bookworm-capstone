@@ -1,0 +1,89 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "src/main/resources/static/index.html"
+        ],
+        "createdAt": "2026-12-09T19:43:40.404Z",
+        "reason": "Agent: static HTML scan assumes a white page; the served dark page reports 0 axe contrast violations and footer text is #a8a8a8 or #c6c6c6 on #0d0d0d"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "local_docs/source/links/*.html"
+        ],
+        "createdAt": "2026-12-09T19:43:40.687Z",
+        "reason": "Agent: saved third-party HTML source for citations, not a Book Worm design surface"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "local_docs/source/links/*.html"
+        ],
+        "createdAt": "2026-12-09T19:43:40.992Z",
+        "reason": "Agent: saved third-party HTML source for citations, not a Book Worm design surface"
+      },
+      {
+        "rule": "skipped-heading",
+        "value": "*",
+        "files": [
+          "local_docs/source/links/*.html"
+        ],
+        "createdAt": "2026-12-09T19:43:41.302Z",
+        "reason": "Agent: saved third-party HTML source for citations, not a Book Worm design surface"
+      },
+      {
+        "rule": "marketing-buzzword",
+        "value": "*",
+        "files": [
+          "local_docs/source/links/*.html"
+        ],
+        "createdAt": "2026-12-09T19:43:41.617Z",
+        "reason": "Agent: saved third-party HTML source for citations, not a Book Worm design surface"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "local_docs/source/links/*.html"
+        ],
+        "createdAt": "2026-12-09T19:43:41.894Z",
+        "reason": "Agent: saved third-party HTML source for citations, not a Book Worm design surface"
+      },
+      {
+        "rule": "monotonous-spacing",
+        "value": "*",
+        "files": [
+          "local_docs/source/links/*.html"
+        ],
+        "createdAt": "2026-12-09T19:43:42.143Z",
+        "reason": "Agent: saved third-party HTML source for citations, not a Book Worm design surface"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "local_docs/source/links/*.html"
+        ],
+        "createdAt": "2026-12-09T19:43:42.346Z",
+        "reason": "Agent: saved third-party HTML source for citations, not a Book Worm design surface"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "local_docs/source/links/*.html"
+        ],
+        "createdAt": "2026-12-09T19:44:12.091Z",
+        "reason": "Agent: saved third-party HTML source for citations, not a Book Worm design surface"
+      }
+    ]
+  }
+}

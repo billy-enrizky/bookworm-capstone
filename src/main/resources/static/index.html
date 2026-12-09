@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Book Worm is a bookstore for readers: browse the shelf, read reviews, and buy books with a saved cart and order history.">
+  <meta name="theme-color" content="#0d0d0d">
+  <title>Book Worm</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f62fe'/%3E%3Cpath d='M8 7h7c2 0 3 1 3 3v15c0-2-1-3-3-3H8zM24 7h-3c-2 0-3 1-3 3v15c0-2 1-3 3-3h3z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css?v=5">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="top-strip">Free delivery on orders over $50.00 · Canadian prices, HST included at checkout</div>
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <a class="brand" href="#/" aria-label="Book Worm home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <path d="M4 5h10c3 0 4 1.6 4 4v18c0-2.4-1-4-4-4H4z" fill="currentColor"/>
+          <path d="M28 5H18c-3 0-4 1.6-4 4v18c0-2.4 1-4 4-4h10z" fill="currentColor" opacity=".78"/>
+        </svg>
+        <span>Book Worm</span>
+      </a>
+      <nav class="primary-nav" aria-label="Main">
+        <a href="#/" data-nav="home">Browse</a>
+        <a href="#/orders" data-nav="orders">My Orders</a>
+        <a href="#/wishlist" data-nav="wishlist">My Wishlist</a>
+      </nav>
+      <div class="header-actions">
+        <a class="cart-link" href="#/cart" aria-label="Shopping cart">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 11.2A2 2 0 0 0 9.36 17H18a2 2 0 0 0 1.95-1.55L21.5 8H6.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="20" r="1.5" fill="currentColor"/><circle cx="18" cy="20" r="1.5" fill="currentColor"/></svg>
+          <span class="cart-count" id="cart-count" aria-live="polite" aria-label="0 items in cart">0</span>
+        </a>
+        <a class="account-link" id="account-link" href="#/login">Sign in</a>
+      </div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div id="app" class="app"></div>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="overlay-root"></div>
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-inner">
+      <p><strong>Book Worm</strong> · A capstone bookstore built with Codex, Spring Boot and PostgreSQL.</p>
+      <p class="footer-links"><a href="/openapi.yaml">OpenAPI contract</a> · <a href="/api-docs/">API reference</a> · <a href="/actuator/health">Health</a></p>
+    </div>
+  </footer>
+  <script src="/js/app.js?v=5" defer></script>
+</body>
+</html>
