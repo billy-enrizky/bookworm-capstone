@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/bookworm_test}
+    username: ${DB_USER:postgres}
+    hikari:
+      maximum-pool-size: 12
+  test:
+    database:
+      replace: none
+logging:
+  level:
+    org.hibernate.SQL: warn
+    org.springframework.test: warn
+bookworm:
+  reservation-minutes: 15

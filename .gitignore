@@ -1,0 +1,19 @@
+target/
+.idea/
+*.iml
+.DS_Store
+local_docs/
+.cursor/
+presentation/
+.worktrees/
+tools/
+*.log
+.env
+.jqwik-database
+states/
+AI Specialist - Cloud FullStack - Capstone instructions.pptx.pptx
+*.pptx
+*.trace
+
+*_TTrace_*
+states/

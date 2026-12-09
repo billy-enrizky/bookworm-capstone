@@ -1,0 +1,803 @@
+openapi: 3.1.0
+info:
+  title: Book Worm API
+  version: 1.0.0
+  description: |
+    Contract for the Book Worm capstone store. The contract is written before the
+    controllers and is checked in the Maven build. Money is an integer number of
+    Canadian cents. Every protected operation uses the `BW_SESSION` cookie, which is
+    HttpOnly and SameSite=Lax.
+  contact:
+    name: Book Worm capstone
+servers:
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: Session
+  - name: Catalog
+  - name: Cart
+  - name: Wishlist
+  - name: Orders
+  - name: Payments
+  - name: Reviews
+security:
+  - cookieAuth: []
+paths:
+  /api/session:
+    get:
+      tags: [Session]
+      summary: Read the current session
+      responses:
+        '200':
+          description: The active session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Session]
+      summary: Create a guest session when no cookie is present
+      security: []
+      responses:
+        '200':
+          description: An existing session is reused
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionView' }
+        '201':
+          description: A guest session was created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionView' }
+    delete:
+      tags: [Session]
+      summary: Sign out and clear the cookie
+      responses:
+        '204': { description: Signed out }
+  /api/session/login:
+    post:
+      tags: [Session]
+      summary: Sign in and rotate the session token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Signed in
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: The rotated BW_SESSION cookie
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionView' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /api/session/register:
+    post:
+      tags: [Session]
+      summary: Create an account, or upgrade the current guest session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Account created and signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionView' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /api/catalog/home:
+    get:
+      tags: [Catalog]
+      summary: Categories, recommendations, bestsellers and new launches
+      security: []
+      responses:
+        '200':
+          description: The home payload
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HomeView' }
+  /api/catalog/books:
+    get:
+      tags: [Catalog]
+      summary: Search and filter the catalogue
+      security: []
+      parameters:
+        - { name: category, in: query, schema: { type: string }, description: Category slug }
+        - { name: q, in: query, schema: { type: string }, description: Title or author search }
+        - { name: language, in: query, schema: { type: string } }
+        - { name: format, in: query, schema: { type: string } }
+        - { name: minPriceCents, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: maxPriceCents, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: sort, in: query, schema: { type: string, enum: [relevance, price-asc, price-desc, rating, newest] }, description: Default relevance }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 60, default: 9 } }
+      responses:
+        '200':
+          description: A page of books
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SearchView' }
+        '400': { $ref: '#/components/responses/Validation' }
+  /api/catalog/categories:
+    get:
+      tags: [Catalog]
+      summary: Categories with book counts
+      security: []
+      responses:
+        '200':
+          description: Category list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CategoryView' }
+  /api/catalog/books/{slug}:
+    get:
+      tags: [Catalog]
+      summary: One book with reviews and writer details
+      security: []
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Book detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookDetailView' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/catalog/books/{slug}/related:
+    get:
+      tags: [Catalog]
+      summary: Related reads in the same category
+      security: []
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Up to three books
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BookCardView' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/catalog/books/{slug}/reviews:
+    get:
+      tags: [Reviews]
+      summary: Reviews for a book, newest first
+      security: []
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Review list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReviewView' }
+    post:
+      tags: [Reviews]
+      summary: Write one review for the signed-in reader
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddReviewRequest' }
+      responses:
+        '200':
+          description: The updated review list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReviewView' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/catalog/books/{id}/cover.svg:
+    get:
+      tags: [Catalog]
+      summary: Generated cover art for a book
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: An SVG cover
+          content:
+            image/svg+xml:
+              schema: { type: string }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/cart:
+    get:
+      tags: [Cart]
+      summary: Current cart and its estimated totals
+      responses:
+        '200':
+          description: Cart
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CartView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/cart/items:
+    post:
+      tags: [Cart]
+      summary: Add a book to the cart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddItemRequest' }
+      responses:
+        '200':
+          description: Updated cart
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CartView' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/cart/items/{bookId}:
+    patch:
+      tags: [Cart]
+      summary: Change a cart line quantity. Zero removes the line.
+      parameters:
+        - { name: bookId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateItemRequest' }
+      responses:
+        '200':
+          description: Updated cart
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CartView' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Cart]
+      summary: Remove a cart line
+      parameters:
+        - { name: bookId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Updated cart
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CartView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/cart/quote:
+    post:
+      tags: [Cart]
+      summary: Quote the cart with a coupon and gift points
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteRequest' }
+      responses:
+        '200':
+          description: Exact totals
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/wishlist:
+    get:
+      tags: [Wishlist]
+      summary: Books saved by the signed-in reader
+      responses:
+        '200':
+          description: Wishlist
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BookCardView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/wishlist/{bookId}:
+    post:
+      tags: [Wishlist]
+      summary: Add a book to the wishlist
+      parameters:
+        - { name: bookId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Updated wishlist
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BookCardView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Wishlist]
+      summary: Remove a book from the wishlist
+      parameters:
+        - { name: bookId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Updated wishlist
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BookCardView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/orders:
+    post:
+      tags: [Orders]
+      summary: Create an order and reserve stock and gift points
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateOrderRequest' }
+      responses:
+        '201':
+          description: Order created in PENDING_PAYMENT
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderView' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    get:
+      tags: [Orders]
+      summary: Order history for the signed-in reader
+      responses:
+        '200':
+          description: Orders, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/OrderView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/orders/{id}:
+    get:
+      tags: [Orders]
+      summary: One order, scoped to its owner
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/orders/{id}/cancel:
+    post:
+      tags: [Orders]
+      summary: Cancel an unpaid order and release its reservation
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Cancelled order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/orders/{id}/buy-again:
+    post:
+      tags: [Orders]
+      summary: Add the lines of an old order to the cart when stock allows
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: What was added and the updated cart
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BuyAgainView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/orders/{orderId}/payments:
+    post:
+      tags: [Payments]
+      summary: Pay a pending order. The Idempotency-Key header makes retries safe.
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 8, maxLength: 80, pattern: '^[A-Za-z0-9._:-]+$' }
+          description: A client-generated key. A repeat returns the first result.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentRequest' }
+      responses:
+        '200':
+          description: The payment result, including a replayed result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentView' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    get:
+      tags: [Payments]
+      summary: Payment attempts for one order
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Payment attempts, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PaymentView' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: BW_SESSION
+  responses:
+    Unauthorized:
+      description: No valid session
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: The session is a guest or the origin is not allowed
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: The resource does not exist or is not owned by this session
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: The request conflicts with current state, such as stock, a duplicate review or a paid order
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Validation:
+      description: A field or state value is invalid
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    RateLimited:
+      description: Too many sign-in or registration attempts
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Problem:
+      type: object
+      required: [status, code, detail]
+      properties:
+        type: { type: string, example: about:blank }
+        title: { type: string, example: Bad Request }
+        status: { type: integer, example: 400 }
+        detail: { type: string }
+        instance: { type: string }
+        code: { type: string, example: VALIDATION_FAILED }
+        timestamp: { type: string, format: date-time }
+        errors:
+          type: array
+          items: { $ref: '#/components/schemas/FieldError' }
+    FieldError:
+      type: object
+      properties:
+        field: { type: string }
+        message: { type: string }
+    CustomerView:
+      type: object
+      required: [id, displayName, email, guest, giftPoints, availablePoints, walletCents]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+        email: { type: string, format: email }
+        guest: { type: boolean }
+        giftPoints: { type: integer }
+        availablePoints: { type: integer }
+        walletCents: { type: integer, format: int64 }
+    SessionView:
+      type: object
+      required: [customer, cartCount, wishlistCount]
+      properties:
+        customer: { $ref: '#/components/schemas/CustomerView' }
+        cartCount: { type: integer }
+        wishlistCount: { type: integer }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 255 }
+        password: { type: string, minLength: 8, maxLength: 72 }
+    RegisterRequest:
+      type: object
+      required: [displayName, email, password]
+      properties:
+        displayName: { type: string, minLength: 2, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 255 }
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          pattern: '^(?=.*[A-Za-z])(?=.*\d).+$'
+    CategoryView:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        name: { type: string }
+        bookCount: { type: integer, format: int64 }
+    BookCardView:
+      type: object
+      required: [id, slug, title, author, priceCents, format, language, availableStock]
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        title: { type: string }
+        subtitle: { type: string }
+        author: { type: string }
+        description: { type: string }
+        priceCents: { type: integer }
+        listPriceCents: { type: integer }
+        format: { type: string }
+        language: { type: string }
+        category: { type: string }
+        categorySlug: { type: string }
+        rating: { type: number, format: double, minimum: 0, maximum: 5 }
+        ratingCount: { type: integer }
+        salesCount: { type: integer }
+        coverBg: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+        coverFg: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+        coverAccent: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+        tags:
+          type: array
+          items: { type: string }
+        availableStock: { type: integer, minimum: 0 }
+        bestseller: { type: boolean }
+        newLaunch: { type: boolean }
+        deliveryBy: { type: string }
+    ReviewView:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        author: { type: string }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        body: { type: string }
+        createdAt: { type: string }
+    BookDetailView:
+      type: object
+      properties:
+        book: { $ref: '#/components/schemas/BookCardView' }
+        publisher: { type: string }
+        isbn: { type: string }
+        publishedOn: { type: string, format: date }
+        blurb: { type: string }
+        authorBio: { type: string }
+        authorPhotoTone: { type: string }
+        reviews:
+          type: array
+          items: { $ref: '#/components/schemas/ReviewView' }
+    HomeView:
+      type: object
+      properties:
+        categories:
+          type: array
+          items: { $ref: '#/components/schemas/CategoryView' }
+        recommended:
+          type: array
+          items: { $ref: '#/components/schemas/BookCardView' }
+        bestsellers:
+          type: array
+          items: { $ref: '#/components/schemas/BookCardView' }
+        newLaunches:
+          type: array
+          items: { $ref: '#/components/schemas/BookCardView' }
+        languages:
+          type: array
+          items: { type: string }
+        formats:
+          type: array
+          items: { type: string }
+        recommendationSource: { type: string }
+    SearchView:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/BookCardView' }
+        hasMore: { type: boolean }
+        page: { type: integer }
+        size: { type: integer }
+        sort: { type: string }
+    AddReviewRequest:
+      type: object
+      required: [rating, body]
+      properties:
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        body: { type: string, minLength: 10, maxLength: 1000 }
+    CartLineView:
+      type: object
+      properties:
+        book: { $ref: '#/components/schemas/BookCardView' }
+        quantity: { type: integer }
+        lineTotalCents: { type: integer }
+    Quote:
+      type: object
+      properties:
+        subtotalCents: { type: integer }
+        couponCode: { type: string }
+        couponDiscountCents: { type: integer }
+        pointsDiscountCents: { type: integer }
+        giftPointsUsed: { type: integer }
+        giftPointsAvailable: { type: integer }
+        taxCents: { type: integer }
+        deliveryCents: { type: integer }
+        totalCents: { type: integer }
+        freeDeliveryThresholdCents: { type: integer }
+        taxRatePercent: { type: integer }
+        notes:
+          type: array
+          items: { type: string }
+    CartView:
+      type: object
+      properties:
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/CartLineView' }
+        itemCount: { type: integer }
+        quote: { $ref: '#/components/schemas/Quote' }
+    AddItemRequest:
+      type: object
+      required: [bookId, quantity]
+      properties:
+        bookId: { type: integer, format: int64 }
+        quantity: { type: integer, minimum: 1, maximum: 10 }
+    UpdateItemRequest:
+      type: object
+      required: [quantity]
+      properties:
+        quantity: { type: integer, minimum: 0, maximum: 10 }
+    QuoteRequest:
+      type: object
+      properties:
+        couponCode: { type: string, maxLength: 30 }
+        giftPoints: { type: integer, minimum: 0, multipleOf: 100 }
+    CreateOrderRequest:
+      type: object
+      required: [firstName, lastName, address1, city, region, postalCode, country, phone]
+      properties:
+        email: { type: string, format: email, maxLength: 255 }
+        firstName: { type: string, maxLength: 80 }
+        lastName: { type: string, maxLength: 80 }
+        address1: { type: string, maxLength: 200 }
+        address2: { type: string, maxLength: 200 }
+        city: { type: string, maxLength: 100 }
+        region: { type: string, maxLength: 100 }
+        postalCode: { type: string, maxLength: 20 }
+        country: { type: string, maxLength: 80 }
+        phone: { type: string, maxLength: 30 }
+        couponCode: { type: string, maxLength: 30 }
+        giftPoints: { type: integer, minimum: 0, maximum: 100000, multipleOf: 100 }
+    AddressView:
+      type: object
+      properties:
+        firstName: { type: string }
+        lastName: { type: string }
+        address1: { type: string }
+        address2: { type: string }
+        city: { type: string }
+        region: { type: string }
+        postalCode: { type: string }
+        country: { type: string }
+        phone: { type: string }
+    OrderLineView:
+      type: object
+      properties:
+        bookId: { type: integer, format: int64 }
+        slug: { type: string }
+        title: { type: string }
+        author: { type: string }
+        format: { type: string }
+        unitPriceCents: { type: integer }
+        quantity: { type: integer }
+        lineTotalCents: { type: integer }
+        coverBg: { type: string }
+        coverFg: { type: string }
+        coverAccent: { type: string }
+    OrderView:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string, example: BW-20261209-358C7B }
+        status:
+          type: string
+          enum: [PENDING_PAYMENT, PAID, SHIPPED, DELIVERED, CANCELLED, EXPIRED]
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        paidAt: { type: string, format: date-time }
+        subtotalCents: { type: integer }
+        couponCode: { type: string }
+        couponDiscountCents: { type: integer }
+        pointsDiscountCents: { type: integer }
+        taxCents: { type: integer }
+        deliveryCents: { type: integer }
+        totalCents: { type: integer }
+        giftPointsUsed: { type: integer }
+        email: { type: string }
+        shipTo: { $ref: '#/components/schemas/AddressView' }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/OrderLineView' }
+        paymentMethod: { type: string }
+        paymentReference: { type: string }
+        canPay: { type: boolean }
+        canCancel: { type: boolean }
+    BuyAgainView:
+      type: object
+      properties:
+        addedLines: { type: integer }
+        skipped:
+          type: array
+          items: { type: string }
+        cart: { $ref: '#/components/schemas/CartView' }
+    PaymentRequest:
+      type: object
+      required: [method]
+      properties:
+        method: { type: string, enum: [CARD, UPI, WALLET] }
+        cardNumber: { type: string, description: Required for CARD. 16 digits, Luhn checked. }
+        cardName: { type: string }
+        cardExpiry: { type: string, pattern: '^(0[1-9]|1[0-2])/\d{2}$' }
+        cardCvv: { type: string, pattern: '^\d{3,4}$' }
+        upiId: { type: string, pattern: '^[a-z0-9._-]{2,}@[a-z]{2,}$', description: Required for UPI. }
+    PaymentView:
+      type: object
+      properties:
+        paymentId: { type: string, format: uuid }
+        orderId: { type: string, format: uuid }
+        orderNumber: { type: string }
+        paymentStatus: { type: string, enum: [PENDING, SUCCEEDED, DECLINED, ERROR, REFUNDED] }
+        orderStatus: { type: string, enum: [PENDING_PAYMENT, PAID, SHIPPED, DELIVERED, CANCELLED, EXPIRED] }
+        amountCents: { type: integer }
+        message: { type: string }
+        reference: { type: string }
+        cardLast4: { type: string }
+        idempotentReplay: { type: boolean }
