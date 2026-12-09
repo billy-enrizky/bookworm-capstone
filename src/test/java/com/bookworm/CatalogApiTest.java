@@ -58,6 +58,15 @@ class CatalogApiTest extends IntegrationTest {
     }
 
     @Test
+    void theApiReferenceDirectoryServesTheVendoredPage() throws Exception {
+        mvc.perform(get("/api-docs/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Book Worm API")));
+        mvc.perform(get("/api-docs"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void homeForANewAccountFallsBackToFeaturedBooks() throws Exception {
         Customer customer = createCustomer(0, 0);
         Cookie cookie = login(customer.getEmail(), TEST_PASSWORD);
