@@ -198,10 +198,11 @@ The brief's slide 12 workflow maps to this repository:
 | --- | --- |
 | Slide deck, HTML | `local_docs/presentation/bookworm-capstone/Book Worm.html` |
 | Slide deck, editable PPTX | `local_docs/presentation/bookworm-capstone/Book Worm.pptx` |
-| Narrated video, 11:56, 1080p | `local_docs/presentation/bookworm-capstone/Book Worm Demo.mp4` |
+| Narrated video, 3:03, 1080p | `local_docs/presentation/bookworm-capstone/Book Worm Demo 3 Minutes.mp4` |
+| Full walkthrough, 11:56, 1080p | `local_docs/presentation/bookworm-capstone/Book Worm Demo.mp4` |
 | Pull request | <https://github.com/billy-enrizky/bookworm-capstone/pull/1> |
 
-The deck has 34 slides, six sections, presenter notes and a 125-state TLC result. The video reads those notes at 180 words a minute.
+The 3:03 video is the capstone submission cut: live checkout, the API reference, the TLC and concurrency proof, the test, accessibility and latency slides, and the repository link. The 11:56 video is the full walkthrough of the 34-slide deck.
 
 ## Limits
 
